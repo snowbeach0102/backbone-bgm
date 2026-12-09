@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warm Data Pads · BACKBONE</title>
+<meta name="description" content="BACKBONE 김신영 브랜드 페이지의 배경음악">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* BACKBONE 브랜드 음악 플레이어
+   색: 딥 네이비 #0F1B33 · 블루프린트 블루 #2F6FED · 그리드 라인 #C9D6EA · 페이퍼 화이트 #F7F9FC · 앰버 #F2A541(한 화면에 한 곳: 재생 버튼)
+   모티프: 설계도 격자 위의 중심 회선, 회선의 노드가 음악에 맞춰 반응 */
+:root{--navy:#0F1B33;--blue:#2F6FED;--grid:#C9D6EA;--paper:#F7F9FC;--amber:#F2A541;--hub:112px;--gap:92px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--navy);color:var(--paper);font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.grid{position:fixed;inset:0;background-image:
+  linear-gradient(rgba(201,214,234,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(201,214,234,.10) 1px,transparent 1px),
+  linear-gradient(rgba(201,214,234,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(201,214,234,.045) 1px,transparent 1px);
+  background-size:192px 192px,192px 192px,48px 48px,48px 48px;background-position:center center}
+.glow{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(47,111,237,.20),transparent 62%)}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+.top{position:absolute;left:0;right:0;bottom:calc(50% + var(--gap));text-align:center;padding:0 20px}
+.brand{font-size:13px;font-weight:900;letter-spacing:.32em;color:var(--grid);opacity:.8}
+.brand span{font-weight:500;letter-spacing:.04em;opacity:.85}
+h1{font-size:clamp(30px,5vw,46px);font-weight:700;line-height:1.1;margin-top:14px;letter-spacing:.01em}
+.slogan{text-wrap:balance;margin-top:12px;font-size:15px;color:var(--grid);opacity:.72}
+.hub{position:absolute;left:50%;top:50%;width:var(--hub);height:var(--hub);transform:translate(-50%,-50%);border-radius:50%;
+  background:var(--navy);border:3px solid var(--amber);box-shadow:0 0 0 10px rgba(242,165,65,.12),0 0 36px rgba(242,165,65,.45);
+  display:grid;place-items:center;cursor:pointer;transition:box-shadow .3s,transform .15s}
+.hub:hover{box-shadow:0 0 0 14px rgba(242,165,65,.16),0 0 48px rgba(242,165,65,.6)}
+.hub:active{transform:translate(-50%,-50%) scale(.96)}
+.hub:focus-visible{outline:3px solid var(--paper);outline-offset:8px}
+.hub svg{width:40%;height:40%;fill:var(--amber)}
+.hub .i-pause{display:none}.playing .hub .i-play{display:none}.playing .hub .i-pause{display:block}
+.hub .i-play{margin-left:8%}
+.bottom{position:absolute;left:0;right:0;top:calc(50% + var(--gap));display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 20px}
+.bar{width:min(520px,100%);display:flex;align-items:center;gap:12px;font-size:13px;color:var(--grid);font-variant-numeric:tabular-nums}
+.bar time{flex:none;min-width:38px;opacity:.8}.bar time:last-child{text-align:right}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:22px;background:transparent;cursor:pointer;--p:0%}
+input[type=range]::-webkit-slider-runnable-track{height:3px;border-radius:2px;background:linear-gradient(90deg,var(--blue) var(--p),rgba(201,214,234,.22) var(--p))}
+input[type=range]::-moz-range-track{height:3px;border-radius:2px;background:rgba(201,214,234,.22)}
+input[type=range]::-moz-range-progress{height:3px;background:var(--blue)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:13px;height:13px;margin-top:-5px;border-radius:50%;background:var(--paper);border:0}
+input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--paper);border:0}
+input[type=range]:focus-visible{outline:2px solid var(--paper);outline-offset:2px;border-radius:4px}
+.vol{width:min(220px,70%)}
+.vol svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--grid);stroke-width:1.8;opacity:.8}
+.hint{font-size:14px;color:var(--grid);opacity:.72;text-align:center;line-height:1.6;min-height:1.6em}
+.credit{position:fixed;left:0;right:0;bottom:14px;text-align:center;font-size:12px;color:var(--grid);opacity:.45}
+@media (max-height:420px){:root{--hub:76px;--gap:56px}.slogan,.credit,.vol{display:none}h1{font-size:26px;margin-top:8px}.bottom{gap:6px}.hint{font-size:13px}}
+@media (max-height:300px){.brand,.hint{display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="grid"></div><div class="glow"></div>
+<canvas id="cv" aria-hidden="true"></canvas>
+
+<header class="top">
+  <p class="brand">BACKBONE <span>· 브랜드 음악</span></p>
+  <h1>Warm Data Pads</h1>
+  <p class="slogan">시스템에는 구조를, 사람에게는 배려를, 맡은 일에는 끝까지 책임을</p>
+</header>
+
+<button class="hub" id="hub" type="button" aria-label="재생">
+  <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8v16.4c0 .8.9 1.3 1.6.9l13-8.2c.6-.4.6-1.3 0-1.7l-13-8.2C6.9 2.5 6 3 6 3.8z"/></svg>
+  <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3.5" width="5" height="17" rx="1.2"/><rect x="14" y="3.5" width="5" height="17" rx="1.2"/></svg>
+</button>
+
+<section class="bottom">
+  <div class="bar">
+    <time id="cur">0:00</time>
+    <input id="seek" type="range" min="0" max="184" step="0.1" value="0" aria-label="재생 위치">
+    <time id="dur">3:04</time>
+  </div>
+  <div class="bar vol">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+    <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8" aria-label="음량">
+  </div>
+  <p class="hint" id="hint">가운데 버튼을 누르면 음악이 반복 재생돼요</p>
+</section>
+
+<p class="credit">AI 음악 생성 Suno · BACKBONE 김신영 브랜드 페이지 배경음악</p>
+
+<audio id="au" src="warm_data_pads.mp3" loop preload="metadata"></audio>
+
+<script>
+{
+const au = document.getElementById('au'), hub = document.getElementById('hub'), seek = document.getElementById('seek'),
+      vol = document.getElementById('vol'), cur = document.getElementById('cur'), dur = document.getElementById('dur'),
+      hint = document.getElementById('hint'), cv = document.getElementById('cv'), cx = cv.getContext('2d');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt = s => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const paint = r => r.style.setProperty('--p', (r.value - r.min) / (r.max - r.min) * 100 + '%');
+let actx = null, an = null, bins = null, seeking = false;
+
+try { const v = localStorage.getItem('bb-vol'); if (v !== null) vol.value = v; } catch (e) {}
+au.volume = +vol.value; paint(vol);
+
+function initAudio() {
+  if (actx) return;
+  try {
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = actx.createMediaElementSource(au);
+    an = actx.createAnalyser(); an.fftSize = 256; an.smoothingTimeConstant = .82;
+    src.connect(an); an.connect(actx.destination);
+    bins = new Uint8Array(an.frequencyBinCount);
+  } catch (e) { an = null; }
+}
+async function toggle() {
+  if (au.paused) {
+    initAudio();
+    if (actx && actx.state === 'suspended') { try { await actx.resume(); } catch (e) {} }
+    try { await au.play(); } catch (e) { hint.textContent = '재생하지 못했어요. 한 번 더 눌러 주세요'; }
+  } else au.pause();
+}
+hub.addEventListener('click', toggle);
+addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target !== hub) { e.preventDefault(); toggle(); } });
+
+au.addEventListener('play', () => { document.body.classList.add('playing'); hub.setAttribute('aria-label', '일시정지');
+  hint.textContent = '재생 중 · 이 탭을 열어 둔 채로 노션 페이지를 둘러보세요'; });
+au.addEventListener('pause', () => { document.body.classList.remove('playing'); hub.setAttribute('aria-label', '재생');
+  hint.textContent = '가운데 버튼을 누르면 음악이 반복 재생돼요'; });
+au.addEventListener('loadedmetadata', () => { seek.max = au.duration; dur.textContent = fmt(au.duration); paint(seek); });
+au.addEventListener('timeupdate', () => { if (seeking) return; seek.value = au.currentTime; cur.textContent = fmt(au.currentTime); paint(seek); });
+au.addEventListener('error', () => { hint.textContent = '음원을 불러오지 못했어요'; });
+seek.addEventListener('input', () => { seeking = true; cur.textContent = fmt(seek.value); paint(seek); });
+seek.addEventListener('change', () => { au.currentTime = +seek.value; seeking = false; });
+vol.addEventListener('input', () => { au.volume = +vol.value; paint(vol); try { localStorage.setItem('bb-vol', vol.value); } catch (e) {} });
+
+if ('mediaSession' in navigator) {
+  try {
+    navigator.mediaSession.metadata = new MediaMetadata({ title: 'Warm Data Pads', artist: 'BACKBONE · 김신영', album: '브랜드 음악' });
+    navigator.mediaSession.setActionHandler('play', () => au.paused && toggle());
+    navigator.mediaSession.setActionHandler('pause', () => au.pause());
+  } catch (e) {}
+}
+
+// 중심 회선과 노드: 재생 중에는 노드와 가지가 음악에 반응한다
+let W = 0, H = 0, dpr = 1;
+function size() { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0); if (reduce || au.paused) draw(0); }
+const sm = [];
+function level(k, n, t) {
+  if (an && !au.paused) { const i = Math.min(bins.length - 1, Math.round(2 + Math.pow(k / n, 1.6) * 70)); return bins[i] / 255; }
+  return au.paused ? 0 : .25 + .15 * Math.sin(t / 600 + k);
+}
+function draw(t) {
+  if (an && !au.paused) an.getByteFrequencyData(bins);
+  cx.clearRect(0, 0, W, H);
+  const y = H / 2, c = W / 2, hubR = parseFloat(getComputedStyle(hub).width) / 2 + 18;
+  const s = Math.max(56, Math.min(110, W / 14)), n = Math.ceil((c - hubR) / s) + 1;
+  cx.save(); cx.shadowColor = 'rgba(47,111,237,.85)'; cx.shadowBlur = 16;
+  cx.strokeStyle = '#2F6FED'; cx.lineWidth = 3;
+  cx.beginPath(); cx.moveTo(0, y); cx.lineTo(c - hubR + 6, y); cx.moveTo(c + hubR - 6, y); cx.lineTo(W, y); cx.stroke(); cx.restore();
+  for (let k = 0; k < n; k++) {
+    const raw = reduce ? 0 : level(k, n, t); sm[k] = (sm[k] || 0) * .7 + raw * .3; const v = sm[k];
+    const d = hubR + 10 + k * s, dir = k % 2 ? -1 : 1, L = 26 + v * 46;
+    for (const x of [c - d, c + d]) {
+      if (x < -10 || x > W + 10) continue;
+      cx.strokeStyle = 'rgba(47,111,237,.9)'; cx.lineWidth = 2;
+      cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x, y + dir * L); cx.stroke();
+      cx.strokeStyle = `rgba(201,214,234,${.45 + v * .5})`; cx.lineWidth = 1.6;
+      cx.beginPath(); cx.arc(x, y + dir * (L + 5), 4.5, 0, 7); cx.stroke();
+      cx.fillStyle = '#0F1B33'; cx.strokeStyle = '#2F6FED'; cx.lineWidth = 2.4;
+      cx.beginPath(); cx.arc(x, y, 6 + v * 5, 0, 7); cx.fill(); cx.stroke();
+      if (v > .05) { cx.fillStyle = `rgba(47,111,237,${.25 + v * .75})`; cx.beginPath(); cx.arc(x, y, 2.5 + v * 3, 0, 7); cx.fill(); }
+    }
+  }
+}
+function loop(t) { draw(t); requestAnimationFrame(loop); }
+addEventListener('resize', size); size();
+if (!reduce) requestAnimationFrame(loop);
+paint(seek);
+}
+</script>
+</body>
+</html>
