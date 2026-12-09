@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BGM 켜기 · BACKBONE</title>
+<meta property="og:title" content="BACKBONE 브랜드 음악 · Warm Data Pads">
+<meta property="og:description" content="누르면 새 탭에서 반복 재생돼요. 그 탭을 열어 둔 채 브랜드 페이지를 둘러보세요.">
+<meta property="og:image" content="https://snowbeach0102.github.io/backbone-bgm/og.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 노션 맨 위에 임베드하는 'BGM 켜기' 띠. 누르면 플레이어가 새 탭에서 열린다.
+   색: 네이비 #0F1B33 · 블루 #2F6FED · 그리드 #C9D6EA · 화이트 #F7F9FC · 앰버 #F2A541(재생 버튼 한 곳) */
+:root{--navy:#0F1B33;--blue:#2F6FED;--grid:#C9D6EA;--paper:#F7F9FC;--amber:#F2A541;--hub:84px;--gap:58px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--navy);color:var(--paper);font-family:'Noto Sans KR','Noto Sans CJK KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased;word-break:keep-all}
+.grid{position:fixed;inset:0;background-image:
+  linear-gradient(rgba(201,214,234,.10) 1px,transparent 1px),linear-gradient(90deg,rgba(201,214,234,.10) 1px,transparent 1px),
+  linear-gradient(rgba(201,214,234,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(201,214,234,.045) 1px,transparent 1px);
+  background-size:192px 192px,192px 192px,48px 48px,48px 48px;background-position:center center}
+.glow{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 50%,rgba(47,111,237,.22),transparent 65%)}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+a.go{position:fixed;inset:0;color:inherit;text-decoration:none;display:block}
+a.go:focus-visible{outline:3px solid var(--paper);outline-offset:-6px}
+.top{position:absolute;left:0;right:0;bottom:calc(50% + var(--gap));text-align:center;padding:0 16px}
+.brand{font-size:12px;font-weight:900;letter-spacing:.32em;color:var(--grid);opacity:.8}
+.brand span{font-weight:500;letter-spacing:.04em}
+h1{font-size:clamp(24px,3.4vw,34px);font-weight:700;line-height:1.15;margin-top:8px}
+.hub{position:absolute;left:50%;top:50%;width:var(--hub);height:var(--hub);transform:translate(-50%,-50%);border-radius:50%;
+  background:var(--navy);border:3px solid var(--amber);display:grid;place-items:center;
+  box-shadow:0 0 0 9px rgba(242,165,65,.12),0 0 30px rgba(242,165,65,.45);transition:box-shadow .3s,transform .15s}
+.hub svg{width:40%;height:40%;fill:var(--amber);margin-left:8%}
+a.go:hover .hub{box-shadow:0 0 0 14px rgba(242,165,65,.18),0 0 46px rgba(242,165,65,.65);transform:translate(-50%,-50%) scale(1.04)}
+.hub::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--amber);opacity:0;animation:ring 2.6s ease-out infinite}
+@keyframes ring{0%{transform:scale(1);opacity:.55}100%{transform:scale(1.7);opacity:0}}
+.hint{position:absolute;left:0;right:0;top:calc(50% + var(--gap));text-align:center;font-size:14px;color:var(--grid);opacity:.78;padding:0 16px;line-height:1.6}
+@media (max-height:250px){:root{--hub:66px;--gap:44px}.brand{display:none}h1{font-size:22px}.hint{font-size:13px}}
+@media (max-width:520px){.hint span{display:none}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="grid"></div><div class="glow"></div>
+<canvas id="cv" aria-hidden="true"></canvas>
+<a class="go" href="./?play=1" target="_blank" rel="noopener" aria-label="새 탭에서 브랜드 음악 Warm Data Pads 재생하기">
+  <div class="top">
+    <p class="brand">BACKBONE <span>· 브랜드 음악 Warm Data Pads</span></p>
+    <h1>눌러서 BGM 켜기</h1>
+  </div>
+  <div class="hub"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8v16.4c0 .8.9 1.3 1.6.9l13-8.2c.6-.4.6-1.3 0-1.7l-13-8.2C6.9 2.5 6 3 6 3.8z"/></svg></div>
+  <p class="hint">새 탭에서 반복 재생돼요<span> · 그 탭을 열어 둔 채 이 페이지를 둘러보세요</span></p>
+</a>
+<script>
+{
+const cv = document.getElementById('cv'), cx = cv.getContext('2d'), hub = document.querySelector('.hub');
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W = 0, H = 0;
+function size() { const d = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+  cv.width = W * d; cv.height = H * d; cx.setTransform(d, 0, 0, d, 0, 0); draw(0); }
+function draw(t) {
+  cx.clearRect(0, 0, W, H);
+  const y = H / 2, c = W / 2, hubR = hub.offsetWidth / 2 + 26;
+  const s = Math.max(52, Math.min(100, W / 14)), n = Math.ceil((c - hubR) / s) + 1;
+  cx.save(); cx.shadowColor = 'rgba(47,111,237,.85)'; cx.shadowBlur = 14; cx.strokeStyle = '#2F6FED'; cx.lineWidth = 3;
+  cx.beginPath(); cx.moveTo(0, y); cx.lineTo(c - hubR + 6, y); cx.moveTo(c + hubR - 6, y); cx.lineTo(W, y); cx.stroke(); cx.restore();
+  for (let k = 0; k < n; k++) {
+    const v = reduce ? 0 : .5 + .5 * Math.sin(t / 700 - k * .7), d = hubR + 10 + k * s, dir = k % 2 ? -1 : 1, L = Math.min(H * .2, 22 + v * 14);
+    for (const x of [c - d, c + d]) {
+      if (x < -10 || x > W + 10) continue;
+      cx.strokeStyle = 'rgba(47,111,237,.9)'; cx.lineWidth = 2;
+      cx.beginPath(); cx.moveTo(x, y); cx.lineTo(x, y + dir * L); cx.stroke();
+      cx.strokeStyle = `rgba(201,214,234,${.4 + v * .35})`; cx.lineWidth = 1.5;
+      cx.beginPath(); cx.arc(x, y + dir * (L + 5), 4, 0, 7); cx.stroke();
+      cx.fillStyle = '#0F1B33'; cx.strokeStyle = '#2F6FED'; cx.lineWidth = 2.2;
+      cx.beginPath(); cx.arc(x, y, 6, 0, 7); cx.fill(); cx.stroke();
+    }
+  }
+}
+function loop(t) { draw(t); requestAnimationFrame(loop); }
+addEventListener('resize', size); size();
+if (!reduce) requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

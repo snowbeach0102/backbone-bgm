@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Warm Data Pads · BACKBONE</title>
 <meta name="description" content="BACKBONE 김신영 브랜드 페이지의 배경음악">
+<meta property="og:title" content="BACKBONE 브랜드 음악 · Warm Data Pads">
+<meta property="og:description" content="가운데 버튼을 누르면 반복 재생돼요. 이 탭을 열어 둔 채 브랜드 페이지를 둘러보세요.">
+<meta property="og:image" content="https://snowbeach0102.github.io/backbone-bgm/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -50,6 +53,8 @@ input[type=range]:focus-visible{outline:2px solid var(--paper);outline-offset:2p
 .vol svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--grid);stroke-width:1.8;opacity:.8}
 .hint{font-size:14px;color:var(--grid);opacity:.72;text-align:center;line-height:1.6;min-height:1.6em}
 .credit{position:fixed;left:0;right:0;bottom:14px;text-align:center;font-size:12px;color:var(--grid);opacity:.45}
+.invite .hub::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2px solid var(--amber);animation:ring 2.4s ease-out infinite}
+@keyframes ring{0%{transform:scale(1);opacity:.6}100%{transform:scale(1.7);opacity:0}}
 @media (max-height:420px){:root{--hub:76px;--gap:56px}.slogan,.credit,.vol{display:none}h1{font-size:26px;margin-top:8px}.bottom{gap:6px}.hint{font-size:13px}}
 @media (max-height:300px){.brand,.hint{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -120,7 +125,7 @@ async function toggle() {
 hub.addEventListener('click', toggle);
 addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target !== hub) { e.preventDefault(); toggle(); } });
 
-au.addEventListener('play', () => { document.body.classList.add('playing'); hub.setAttribute('aria-label', '일시정지');
+au.addEventListener('play', () => { document.body.classList.add('playing'); document.body.classList.remove('invite'); hub.setAttribute('aria-label', '일시정지');
   hint.textContent = '재생 중 · 이 탭을 열어 둔 채로 노션 페이지를 둘러보세요'; });
 au.addEventListener('pause', () => { document.body.classList.remove('playing'); hub.setAttribute('aria-label', '재생');
   hint.textContent = '가운데 버튼을 누르면 음악이 반복 재생돼요'; });
@@ -175,6 +180,11 @@ function loop(t) { draw(t); requestAnimationFrame(loop); }
 addEventListener('resize', size); size();
 if (!reduce) requestAnimationFrame(loop);
 paint(seek);
+
+// 노션의 'BGM 켜기'에서 열렸으면 바로 재생을 시도하고, 브라우저가 막으면 버튼을 눌러 달라고 안내한다
+if (new URLSearchParams(location.search).has('play')) {
+  au.play().catch(() => { document.body.classList.add('invite'); hint.textContent = '가운데 버튼을 한 번 누르면 재생돼요'; });
+}
 }
 </script>
 </body>
